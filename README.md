@@ -8,7 +8,7 @@ This project showcases how to:
 - Compile Zig code to WebAssembly
 - Call WASM functions from Go
 - Manage memory between Go host and WASM guest
-- Pass complex data (strings, JSON) across the boundary
+- Pass complex data (strings, JSON, Protocol Buffers) across the boundary
 
 ## Architecture
 
@@ -26,6 +26,9 @@ Takes a name and returns a greeting message prefixed with "Hello, ".
 
 ### `json(person: Person) -> Person`
 Takes a Person JSON object and returns it with the age incremented by 10.
+
+### `protobuf(person: PersonProto) -> PersonProto`
+Takes a Person Protocol Buffer message and returns it with the age incremented by 10. Demonstrates binary serialization format support.
 
 ## Prerequisites
 
@@ -56,6 +59,7 @@ Or use the provided script:
 ├── src/
 │   └── root.zig     # Zig WASM guest implementation
 ├── build.zig        # Zig build configuration
+├── person.proto     # Protocol Buffer definition
 └── run.sh           # Build and run script
 ```
 
@@ -68,7 +72,12 @@ Or use the provided script:
 ## Example Output
 
 ```
-Hello, James
-Hello, Bobby
-Response Person, {Alice 11 alice@example.com}
+Input: "James"
+Response: "Hello, James"
+Input: "Bobby"
+Response: "Hello, Bobby"
+Input Person: {Alice 1 alice@example.com}
+Response Person: {Alice 11 alice@example.com}
+Input PersonProto: {Bob 25 bob@example.com}
+Response PersonProto: {Bob 35 bob@example.com}
 ```

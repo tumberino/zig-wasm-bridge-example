@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package person;
+
+option go_package = "./;main";
+
+message PersonProto {
+  string name = 1;
+  uint32 age = 2;
+  string email = 3;
+}

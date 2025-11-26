@@ -1,4 +1,6 @@
 #!/bin/bash
 
-zig build-exe src/root.zig -target wasm32-freestanding -fno-entry -fstrip -rdynamic
-go run main.go root.wasm
+# protoc --go_out=. person.proto
+# zig build gen-proto
+zig build --prefix-exe-dir . -p .
+go run . zig-wasm-bridge.wasm

@@ -1,5 +1,6 @@
 const std = @import("std");
 const testing = std.testing;
+const proto = @import("./proto/person.pb.zig");
 
 const walloc = std.heap.wasm_allocator;
 
@@ -78,6 +79,38 @@ pub export fn json(length: usize) ?[*]u8 {
     // Copy JSON string to output buffer
     @memcpy(out_buffer[0..json_string.len], json_string);
     out_buffer[json_string.len] = 0; // null terminator
+
+    return out_buffer.ptr;
+}
+
+const PersonProto = proto.PersonProto;
+pub export fn protobuf(length: usize) ?[*]u8 {
+    const input = walloc.alloc(u8, length) catch return null;
+    defer walloc.free(input);
+
+    read(input.ptr, length);
+
+    var reader: std.Io.Reader = .fixed(input[0..length]);
+    var decoded = PersonProto.decode(&reader, walloc) catch return null;
+    defer decoded.deinit(walloc);
+
+    const output: PersonProto = .{
+        .name = decoded.name,
+        .age = decoded.age + 10,
+        .email = decoded.email,
+    };
+
+    var w: std.Io.Writer.Allocating = .init(walloc);
+    defer w.deinit();
+
+    output.encode(&w.writer, walloc) catch return null;
+
+    const pb = w.written();
+
+    const out_buffer = walloc.alloc(u8, pb.len + 1) catch return null;
+
+    @memcpy(out_buffer[0..pb.len], pb);
+    out_buffer[pb.len] = 0; // null terminator
 
     return out_buffer.ptr;
 }

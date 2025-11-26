@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/bytecodealliance/wasmtime-go"
+	"google.golang.org/protobuf/proto"
 )
 
 type Person struct {
@@ -28,6 +29,12 @@ func main() {
 		Name:  "Alice",
 		Age:   1,
 		Email: "alice@example.com",
+	})
+
+	executioner.Protobuf(&PersonProto{
+		Name:  "Bob",
+		Age:   25,
+		Email: "bob@example.com",
 	})
 
 }
@@ -79,6 +86,8 @@ func (e *Executioner) Greet(s string) {
 	if greet == nil {
 		panic("greet is not a function")
 	}
+	fmt.Printf("Input: \"%s\"\n", s)
+
 	// Store data that will be requested via the "read" callback
 	e.data = []byte(s)
 
@@ -88,7 +97,7 @@ func (e *Executioner) Greet(s string) {
 	check(err)
 	greeting, err := e.Extract(result)
 	check(err)
-	fmt.Println(string(greeting))
+	fmt.Printf("Response: \"%s\"\n", string(greeting))
 }
 
 // Call the json function defined in Zig
@@ -97,6 +106,8 @@ func (e *Executioner) Json(p Person) {
 	if fn == nil {
 		panic("json is not a function")
 	}
+
+	fmt.Printf("Input Person: %v\n", p)
 
 	data, err := json.Marshal(p)
 	check(err)
@@ -112,7 +123,34 @@ func (e *Executioner) Json(p Person) {
 	err = json.Unmarshal(response, &outP)
 	check(err)
 
-	fmt.Printf("Response Person, %v\n", outP)
+	fmt.Printf("Response Person: %v\n", outP)
+
+}
+
+// Call the protobuf function defined in Zig
+func (e *Executioner) Protobuf(p *PersonProto) {
+	fn := e.instance.GetFunc(e.store, "protobuf")
+	if fn == nil {
+		panic("protobuf is not a function")
+	}
+
+	fmt.Printf("Input PersonProto: {%s %d %s}\n", p.Name, p.Age, p.Email)
+
+	data, err := proto.Marshal(p)
+	check(err)
+	e.data = data
+
+	result, err := fn.Call(e.store, int32(len(data)))
+	check(err)
+
+	response, err := e.Extract(result)
+	check(err)
+
+	var outP PersonProto
+	err = proto.Unmarshal(response, &outP)
+	check(err)
+
+	fmt.Printf("Response PersonProto: {%s %d %s}\n", outP.Name, outP.Age, outP.Email)
 
 }
 
